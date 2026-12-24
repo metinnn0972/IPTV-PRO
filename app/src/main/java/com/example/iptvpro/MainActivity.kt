@@ -138,7 +138,7 @@ private fun IptvProApp() {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
                     if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
-                        combined.addAll(downloadM3u(personalPlaylistUrl.trim()).filter { isSelectedTurkishChannel(it.name) })
+                        combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
                     }
                     val movieChannels = if (movieChannelsUrl.isNotBlank()) {
                         downloadM3u(movieChannelsUrl.trim()).map { it.copy(category = "Film Kanalları") }
