@@ -43,6 +43,11 @@ import java.net.HttpURLConnection
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.work.WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            "adult_m3u_initial_scan",
+            androidx.work.ExistingWorkPolicy.KEEP,
+            androidx.work.OneTimeWorkRequestBuilder<AdultPlaylistDiscoveryWorker>().build()
+        )
         androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
             "adult_m3u_daily_refresh",
             androidx.work.ExistingPeriodicWorkPolicy.KEEP,
@@ -261,7 +266,7 @@ private fun IptvProApp() {
                         ) {
                             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f)) {
                                 Text("IPTV PRO • ÖZEL SEÇKİ", color = Color(0xFFFFD45C), fontSize = 10.sp)
-                                Text("Eğlence\nt ek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
+                                Text("İzlemenin keyfi\ntek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
                                 Text(message, color = Color(0xFFD2D9E5), fontSize = 9.sp, maxLines = 2)
                             }
                             androidx.compose.foundation.Image(
