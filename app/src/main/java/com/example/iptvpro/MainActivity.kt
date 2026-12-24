@@ -27,6 +27,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.net.URL
 import java.net.HttpURLConnection
@@ -49,13 +50,13 @@ private data class Channel(
 private fun IptvProApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
-    var playlistUrl by remember { mutableStateOf("") }
+    var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/index.category.m3u") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("M3U bağlantını ekleyerek kanallarını yükle.") }
+    var message by remember { mutableStateOf("Ücretsiz yayın listesi otomatik yükleniyor. İstersen kendi M3U bağlantını da girebilirsin.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
 
@@ -99,6 +100,14 @@ private fun IptvProApp() {
         } ?: run {
             loading = false
             message = "Yükleme başlatılamadı."
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadPlaylist()
+        while (true) {
+            delay(12 * 60 * 60 * 1000L)
+            loadPlaylist()
         }
     }
 
@@ -153,7 +162,7 @@ private fun IptvProApp() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF168C70), contentColor = Color.White)
             ) {
-                Text(if (loading) "YÜKLENİYOR..." else "LİSTEYİ YÜKLE")
+                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "ÜCRETSİZ KANALLARI GÜNCELLE")
             }
             Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
 
