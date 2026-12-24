@@ -57,7 +57,7 @@ private fun IptvProApp() {
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Ücretsiz yayın listesi otomatik yükleniyor. İstersen kendi M3U bağlantını da girebilirsin.") }
+    var message by remember { mutableStateOf("Ücretsiz canlı TV, kamu malı/açık lisanslı film ve diziler otomatik yükleniyor. Kendi M3U listen de eklenebilir.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
 
@@ -91,6 +91,10 @@ private fun IptvProApp() {
                 val result = withContext(Dispatchers.IO) {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
+                    // Public-domain / openly licensed VOD catalogues
+                    combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u"))
+                    combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/series.m3u"))
+                    combined.addAll(downloadM3u("https://nexonic-technologies.github.io/nexonic-iptv/playlists/vod/movies.m3u"))
                     if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
                         combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
                     }
@@ -99,7 +103,7 @@ private fun IptvProApp() {
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
-                message = if (result.isEmpty()) "Kaynaklarda oynatılabilir kanal bulunamadı." else "${result.size} kanal yüklendi (ücretsiz + kişisel liste)."
+                message = if (result.isEmpty()) "Kaynaklarda oynatılabilir kanal bulunamadı." else "${result.size} yayın yüklendi (canlı TV + ücretsiz film/dizi + kişisel liste)."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
