@@ -76,6 +76,7 @@ private fun IptvProApp() {
     val player = remember { ExoPlayer.Builder(context).build() }
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
     var turkishLanguagePlaylistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/languages/tur.m3u") }
+    var turkishAllPlaylistUrl by remember { mutableStateOf("https://onureroz.com/indirmeler/turk/all.m3u") }
     var personalPlaylistUrl by remember { mutableStateOf(loadPrivatePlaylistUrl(context)) }
     var sourceInput by remember { mutableStateOf("") }
     var showSourceDialog by remember { mutableStateOf(false) }
@@ -145,6 +146,12 @@ private fun IptvProApp() {
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
                     if (turkishLanguagePlaylistUrl.isNotBlank()) {
                         runCatching { downloadM3u(turkishLanguagePlaylistUrl.trim()) }
+                            .getOrDefault(emptyList()).forEach { item ->
+                                combined.add(if (isSportsChannel(item)) item.copy(category = "Spor") else item)
+                            }
+                    }
+                    if (turkishAllPlaylistUrl.isNotBlank()) {
+                        runCatching { downloadM3u(turkishAllPlaylistUrl.trim()) }
                             .getOrDefault(emptyList()).forEach { item ->
                                 combined.add(if (isSportsChannel(item)) item.copy(category = "Spor") else item)
                             }
