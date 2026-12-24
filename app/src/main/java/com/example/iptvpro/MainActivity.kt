@@ -395,8 +395,7 @@ private fun IptvProApp() {
                         ) {
                             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f)) {
                                 Text("IPTV PRO • ÖZEL SEÇKİ", color = Color(0xFFFFD45C), fontSize = 10.sp)
-                                Text("İzlemenin keyfi
-tek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
+                                Text("İzlemenin keyfi\ntek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
                                 Text(message, color = Color(0xFFD2D9E5), fontSize = 9.sp, maxLines = 2)
                             }
                             androidx.compose.foundation.Image(
