@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -308,13 +309,14 @@ private fun IptvProApp() {
             )
         }
         Row(
-            Modifier.fillMaxSize().background(
+            Modifier.fillMaxSize().navigationBarsPadding().background(
                 Brush.verticalGradient(listOf(Color(0xFF080B13), Color(0xFF101A2B), Color(0xFF080B13)))
             )
         ) {
             Column(
                 Modifier.width(76.dp).fillMaxHeight()
                     .background(Color(0xFF0C1422))
+                    .verticalScroll(rememberScrollState())
                     .padding(top = 14.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -361,7 +363,7 @@ private fun IptvProApp() {
                         Text(item.second, color = if (active) Color.White else Color(0xFF8D9BB1), fontSize = 8.sp)
                     }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(8.dp))
                 TextButton(onClick = { startAppUpdate(context, { message = it }, { updating = it }) }) {
                     Text("⬆", color = Color(0xFF43D9A0), fontSize = 18.sp)
                 }
