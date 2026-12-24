@@ -381,6 +381,17 @@ private fun IptvProApp() {
                     }
                     Text(if (loading) "YÜKLENİYOR" else "● CANLI", color = Color(0xFF43D9A0), fontSize = 10.sp)
                 }
+                TextButton(
+                    onClick = { startAppUpdate(context, { message = it }, { updating = it }) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    enabled = !updating
+                ) {
+                    Text(
+                        if (updating) "GÜNCELLEME İNDİRİLİYOR..." else "⬆  UYGULAMAYI GÜNCELLE",
+                        color = Color(0xFF43D9A0),
+                        fontSize = 13.sp
+                    )
+                }
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
