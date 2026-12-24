@@ -51,6 +51,7 @@ private fun IptvProApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/index.category.m3u") }
+    var personalPlaylistUrl by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
@@ -79,19 +80,26 @@ private fun IptvProApp() {
     }
 
     fun loadPlaylist() {
-        if (playlistUrl.isBlank()) {
-            message = "Önce M3U bağlantısı gir."
+        if (playlistUrl.isBlank() && personalPlaylistUrl.isBlank()) {
+            message = "Ücretsiz kaynak veya kendi M3U bağlantın gerekli."
             return
         }
         loading = true
         message = "Kanal listesi yükleniyor..."
         (context as? ComponentActivity)?.lifecycleScope?.launch {
             try {
-                val result = withContext(Dispatchers.IO) { downloadM3u(playlistUrl.trim()) }
+                val result = withContext(Dispatchers.IO) {
+                    val combined = mutableListOf<Channel>()
+                    if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
+                    if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
+                        combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
+                    }
+                    combined.distinctBy { it.url }
+                }
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
-                message = if (result.isEmpty()) "Bu bağlantıda oynatılabilir kanal bulunamadı." else "${result.size} kanal yüklendi."
+                message = if (result.isEmpty()) "Kaynaklarda oynatılabilir kanal bulunamadı." else "${result.size} kanal yüklendi (ücretsiz + kişisel liste)."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
@@ -145,7 +153,23 @@ private fun IptvProApp() {
                 onValueChange = { playlistUrl = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("M3U / M3U8 bağlantısı") },
+                label = { Text("Ücretsiz yayın kaynağı") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = Color.White,
+                    focusedBorderColor = Color(0xFF38D6A5),
+                    unfocusedBorderColor = Color(0xFF46516A),
+                    focusedLabelColor = Color(0xFF38D6A5),
+                    unfocusedLabelColor = Color(0xFF9AA8C2)
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = personalPlaylistUrl,
+                onValueChange = { personalPlaylistUrl = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Kendi IPTV M3U / M3U8 bağlantın (isteğe bağlı)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 colors = TextFieldDefaults.outlinedTextFieldColors(
                     textColor = Color.White,
