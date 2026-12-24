@@ -60,12 +60,16 @@ private fun IptvProApp() {
     var message by remember { mutableStateOf("Ücretsiz canlı TV, kamu malı/açık lisanslı film ve diziler otomatik yükleniyor. Kendi M3U listen de eklenebilir.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
+    var adultUnlocked by remember { mutableStateOf(false) }
+    var showAdultPinDialog by remember { mutableStateOf(false) }
+    var adultPin by remember { mutableStateOf("") }
+    var adultPinError by remember { mutableStateOf("") }
 
     DisposableEffect(player) {
         onDispose { player.release() }
     }
 
-    val categories = listOf("Tümü") + channels.map { it.category }.distinct().filter { it.isNotBlank() }.sorted()
+    val categories = listOf("Tümü") + channels.map { it.category }.distinct().filter { it.isNotBlank() && it != "+18" }.sorted() + listOf("+18")
     val filtered = channels.filter { channel ->
         (selectedCategory == "Tümü" || channel.category == selectedCategory) &&
             channel.name.contains(search, ignoreCase = true) &&
@@ -124,6 +128,24 @@ private fun IptvProApp() {
     }
 
     MaterialTheme {
+        if (showAdultPinDialog) {
+            AlertDialog(
+                onDismissRequest = { showAdultPinDialog = false },
+                title = { Text("+18 Kategorisi") },
+                text = {
+                    Column {
+                        Text("Bu kategoriyi açmak için şifre girin.")
+                        OutlinedTextField(value = adultPin, onValueChange = { adultPin = it.take(8); adultPinError = "" }, singleLine = true, label = { Text("Şifre") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                        if (adultPinError.isNotBlank()) Text(adultPinError, color = Color.Red)
+                    }
+                },
+                confirmButton = { TextButton(onClick = {
+                    if (adultPin == "1234") { adultUnlocked = true; selectedCategory = "+18"; showFavorites = false; showAdultPinDialog = false }
+                    else adultPinError = "Şifre yanlış."
+                }) { Text("AÇ") } },
+                dismissButton = { TextButton(onClick = { showAdultPinDialog = false }) { Text("İPTAL") } }
+            )
+        }
         Column(
             Modifier.fillMaxSize().background(Color(0xFF0B1020)).padding(14.dp)
         ) {
@@ -214,9 +236,15 @@ private fun IptvProApp() {
                     FilterChip("Favoriler", showFavorites, Color(0xFFB58BFF)) { showFavorites = !showFavorites }
                 }
                 items(categories) { category ->
-                    FilterChip(category, selectedCategory == category, Color(0xFF38D6A5)) {
-                        selectedCategory = category
-                        showFavorites = false
+                    FilterChip(category, selectedCategory == category, if (category == "+18") Color(0xFFE05272) else Color(0xFF38D6A5)) {
+                        if (category == "+18" && !adultUnlocked) {
+                            adultPin = ""
+                            adultPinError = ""
+                            showAdultPinDialog = true
+                        } else {
+                            selectedCategory = category
+                            showFavorites = false
+                        }
                     }
                 }
             }
@@ -286,6 +314,7 @@ private fun downloadM3u(address: String): List<Channel> {
             if (line.startsWith("#EXTINF", ignoreCase = true)) {
                 name = line.substringAfterLast(',', "Kanal").trim().ifBlank { "Kanal" }
                 group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: "Diğer"
+                if (group.contains("18") || group.contains("adult", true) || group.contains("xxx", true)) group = "+18"
                 logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1)
             } else if (line.isNotBlank() && !line.startsWith("#") &&
                 (line.startsWith("http://", true) || line.startsWith("https://", true))) {
