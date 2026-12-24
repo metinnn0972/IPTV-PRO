@@ -42,7 +42,7 @@ import java.net.HttpURLConnection
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { IptvProApp() }
+        androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(\n            "adult_m3u_daily_refresh",\n            androidx.work.ExistingPeriodicWorkPolicy.KEEP,\n            androidx.work.PeriodicWorkRequestBuilder<AdultPlaylistDiscoveryWorker>(24, java.util.concurrent.TimeUnit.HOURS).build()\n        )\n        setContent { IptvProApp() }
     }
 }
 
@@ -61,7 +61,7 @@ private fun IptvProApp() {
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
-    val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u")
+    val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u") + context.getSharedPreferences("iptv_sources", Context.MODE_PRIVATE).getStringSet("adultm3u_discovered", emptySet()).orEmpty().toList()
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
