@@ -50,14 +50,14 @@ private data class Channel(
 private fun IptvProApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
-    var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/index.category.m3u") }
+    var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Ücretsiz canlı TV, kamu malı/açık lisanslı film ve diziler otomatik yükleniyor. Kendi M3U listen de eklenebilir.") }
+    var message by remember { mutableStateOf("Sadece seçilmiş Türk ulusal kanalları yükleniyor. Kendi listen eklense bile yalnızca seçili Türk kanalları gösterilir.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
     var adultUnlocked by remember { mutableStateOf(false) }
@@ -69,7 +69,7 @@ private fun IptvProApp() {
         onDispose { player.release() }
     }
 
-    val categories = listOf("Tümü") + channels.map { it.category }.distinct().filter { it.isNotBlank() && it != "+18" }.sorted() + listOf("+18")
+    val categories = listOf("Tümü") + channels.map { it.category }.distinct().filter { it.isNotBlank() }.sorted()
     val filtered = channels.filter { channel ->
         (selectedCategory == "Tümü" || channel.category == selectedCategory) &&
             channel.name.contains(search, ignoreCase = true) &&
@@ -95,22 +95,16 @@ private fun IptvProApp() {
                 val result = withContext(Dispatchers.IO) {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
-                    // Dedicated public movie-channel category, refreshed with the main playlist
-                    combined.addAll(downloadM3u("https://iptv-org.github.io/iptv/categories/movies.m3u"))
-                    combined.addAll(downloadM3u("https://iptv-org.github.io/iptv/categories/series.m3u"))
-                    // Public-domain / openly licensed VOD catalogues
-                    combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u"))
-                    combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/series.m3u"))
-                    combined.addAll(downloadM3u("https://nexonic-technologies.github.io/nexonic-iptv/playlists/vod/movies.m3u"))
                     if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
                         combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
                     }
-                    combined.distinctBy { it.url }
+                    // Keep only a small, curated selection of well-known Turkish channels.
+                    combined.filter { isSelectedTurkishChannel(it.name) }.distinctBy { it.url }
                 }
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
-                message = if (result.isEmpty()) "Kaynaklarda oynatılabilir kanal bulunamadı." else "${result.size} yayın yüklendi (canlı TV + ücretsiz film/dizi + kişisel liste)."
+                message = if (result.isEmpty()) "Seçili Türk kanalları bulunamadı. Kaynağı veya bağlantıyı kontrol et." else "${result.size} seçilmiş Türk kanalı yüklendi."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
@@ -182,7 +176,7 @@ private fun IptvProApp() {
                 onValueChange = { playlistUrl = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                label = { Text("Ücretsiz yayın kaynağı") },
+                label = { Text("Türk kanalları kaynağı") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 colors = TextFieldDefaults.outlinedTextFieldColors(
                     textColor = Color.White,
@@ -215,7 +209,7 @@ private fun IptvProApp() {
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF168C70), contentColor = Color.White)
             ) {
-                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "ÜCRETSİZ KANALLARI GÜNCELLE")
+                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "TÜRK KANALLARINI GÜNCELLE")
             }
             Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
 
@@ -298,6 +292,21 @@ private fun FilterChip(label: String, selected: Boolean, accent: Color, onClick:
     ) {
         Text(label, fontSize = 12.sp)
     }
+}
+
+private fun isSelectedTurkishChannel(name: String): Boolean {
+    val normalized = name.lowercase()
+        .replace("ı", "i").replace("ğ", "g").replace("ü", "u")
+        .replace("ş", "s").replace("ö", "o").replace("ç", "c")
+        .filter { it.isLetterOrDigit() }
+    val selected = listOf(
+        "trt1", "trthaber", "trtspor", "trtcocuk", "trtbelgesel",
+        "atv", "kanald", "showtv", "startv", "now", "tv8",
+        "kanal7", "beyaztv", "ahaber", "ntv", "haberturk",
+        "cnnturk", "tgrthaber", "360", "sozcutv", "halktv",
+        "tele1", "bloomberght"
+    )
+    return selected.any { normalized == it || normalized.startsWith(it) }
 }
 
 private fun downloadM3u(address: String): List<Channel> {
