@@ -61,14 +61,14 @@ private fun IptvProApp() {
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
-    var adultPlaylistUrl by remember { mutableStateOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u") }
+    val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u")
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Türk kanalları, filmler ve GitHub +18 listesi otomatik güncelleniyor.") }
+    var message by remember { mutableStateOf("Türk kanalları, filmler ve yedek +18 listeleri otomatik güncelleniyor.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
     var adultUnlocked by remember { mutableStateOf(false) }
@@ -115,16 +115,20 @@ private fun IptvProApp() {
                     val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
                         runCatching { downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") } }.getOrDefault(emptyList())
                     } else emptyList()
-                    val adultStreams = if (adultPlaylistUrl.isNotBlank()) {
-                        runCatching { downloadM3u(adultPlaylistUrl.trim()).filter { it.category == "+18" }.map { it.copy(category = "+18") } }.getOrDefault(emptyList())
-                    } else emptyList()
+                    val adultStreams = adultPlaylistUrls.flatMapIndexed { index, address ->
+                        runCatching {
+                            downloadM3u(address).mapNotNull { item ->
+                                if (index == 0 && item.category != "+18") null else item.copy(category = "+18")
+                            }
+                        }.getOrDefault(emptyList())
+                    }.distinctBy { it.url }
                     combined.filter { isSelectedTurkishChannel(it.name) } + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
                 val adultCount = result.count { it.category == "+18" }
-                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. GitHub +18 listesinden $adultCount kayıt alındı. Yenileme: 6 saatte bir."
+                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. Üç +18 kaynağından $adultCount kayıt alındı. Yenileme: 6 saatte bir."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
