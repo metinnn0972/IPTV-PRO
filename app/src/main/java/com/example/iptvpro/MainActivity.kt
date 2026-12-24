@@ -74,6 +74,7 @@ private fun IptvProApp() {
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
+    var sportsPlaylistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/sports.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
@@ -137,6 +138,11 @@ private fun IptvProApp() {
                     val movieChannels = if (movieChannelsUrl.isNotBlank()) {
                         downloadM3u(movieChannelsUrl.trim()).map { it.copy(category = "Film Kanalları") }
                     } else emptyList()
+                    val sportsChannels = if (sportsPlaylistUrl.isNotBlank()) {
+                        runCatching {
+                            downloadM3u(sportsPlaylistUrl.trim()).map { it.copy(category = "Spor") }
+                        }.getOrDefault(emptyList())
+                    } else emptyList()
                     val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
                         runCatching { downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") } }.getOrDefault(emptyList())
                     } else emptyList()
@@ -151,7 +157,7 @@ private fun IptvProApp() {
                     }.distinctBy { it.url }
                     combined.filter { isSelectedTurkishChannel(it.name) }.map { item ->
                         if (isSportsChannel(item)) item.copy(category = "Spor") else item
-                    } + movieChannels + publicDomainMovies + adultStreams
+                    } + sportsChannels + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
                 selectedCategory = "Tümü"
