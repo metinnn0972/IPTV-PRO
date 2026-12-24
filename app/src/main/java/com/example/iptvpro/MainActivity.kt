@@ -189,7 +189,7 @@ private fun IptvProApp() {
                     }
                 }
                 Row(verticalAlignment=Alignment.CenterVertically) { Text("OYNATILIYOR: $currentChannel",color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1f)); TextButton(onClick={loadPlaylist()},enabled=!loading){Text("YENİLE")} }
-                AndroidView(factory={ctx->PlayerView(ctx).apply{player=player;useController=true}},modifier=Modifier.height(1.dp).fillMaxWidth())
+                AndroidView(factory={ctx->PlayerView(ctx).also { view -> view.player = player; view.useController = true }},modifier=Modifier.height(1.dp).fillMaxWidth())
             }
         }
     }
