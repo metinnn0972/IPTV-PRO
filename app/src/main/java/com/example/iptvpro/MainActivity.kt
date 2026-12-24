@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -66,7 +67,6 @@ private fun IptvProApp() {
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
-    val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u") + context.getSharedPreferences("iptv_sources", Context.MODE_PRIVATE).getStringSet("adultm3u_discovered", emptySet()).orEmpty().toList()
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
@@ -120,6 +120,8 @@ private fun IptvProApp() {
                     val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
                         runCatching { downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") } }.getOrDefault(emptyList())
                     } else emptyList()
+                    val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u") +
+                        context.getSharedPreferences("iptv_sources", Context.MODE_PRIVATE).getStringSet("adultm3u_discovered", emptySet()).orEmpty().toList()
                     val adultStreams = adultPlaylistUrls.flatMapIndexed { index, address ->
                         runCatching {
                             downloadM3u(address).mapNotNull { item ->
@@ -155,56 +157,188 @@ private fun IptvProApp() {
 
     MaterialTheme {
         if (showAdultPinDialog) {
-            AlertDialog(onDismissRequest = { showAdultPinDialog = false }, title = { Text("+18 Kategorisi") },
-                text = { Column { Text("PIN girin"); OutlinedTextField(value = adultPin, onValueChange = { adultPin = it.take(8) }, label = { Text("PIN") }); if(adultPinError.isNotBlank()) Text(adultPinError, color=Color.Red) } },
-                confirmButton = { TextButton(onClick = { if(adultPin=="1234"){adultUnlocked=true;selectedCategory="+18";showAdultPinDialog=false}else adultPinError="Şifre yanlış" }) { Text("AÇ") } })
+            AlertDialog(
+                onDismissRequest = { showAdultPinDialog = false },
+                title = { Text("+18 Kategorisi", color = Color.White) },
+                text = {
+                    Column {
+                        Text("PIN girin", color = Color.White)
+                        OutlinedTextField(value = adultPin, onValueChange = { adultPin = it.take(8) }, label = { Text("PIN") })
+                        if (adultPinError.isNotBlank()) Text(adultPinError, color = Color.Red)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (adultPin == "1234") {
+                            adultUnlocked = true
+                            selectedCategory = "+18"
+                            showAdultPinDialog = false
+                        } else adultPinError = "Şifre yanlış"
+                    }) { Text("AÇ", color = Color(0xFFFFC928)) }
+                }
+            )
         }
-        Column(Modifier.fillMaxSize().background(Color(0xFF080D18))) {
-            Row(Modifier.fillMaxWidth().background(Color(0xFF111B2D)).padding(14.dp), verticalAlignment=Alignment.CenterVertically) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.iptv_eagle), "Kartal", Modifier.size(52.dp))
-                Spacer(Modifier.width(10.dp)); Column { Text("IPTV PRO", color=Color.White, fontSize=24.sp); Text("CANLI TV • FİLM • DİZİ", color=Color(0xFFFFC84A), fontSize=10.sp) }
-                Spacer(Modifier.weight(1f)); TextButton(onClick={startAppUpdate(context,{message=it},{updating=it})}) { Text(if(updating) "İNDİRİLİYOR" else "GÜNCELLE", color=Color(0xFF43D9A0)) }
+        Row(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color(0xFF080B13), Color(0xFF101A2B), Color(0xFF080B13)))
+            )
+        ) {
+            Column(
+                Modifier.width(76.dp).fillMaxHeight()
+                    .background(Color(0xFF0C1422))
+                    .padding(top = 14.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(R.drawable.iptv_eagle),
+                    "IPTV PRO Kartal", Modifier.size(54.dp)
+                )
+                Text("PRO", color = Color(0xFFFFC928), fontSize = 10.sp)
+                Spacer(Modifier.height(8.dp))
+                val navItems = listOf(
+                    Triple("⌂", "ANA", "Tümü"),
+                    Triple("▣", "CANLI", "Tümü"),
+                    Triple("▶", "FİLM", "Film Kanalları"),
+                    Triple("▤", "DİZİ", "Dizi Kanalları"),
+                    Triple("⚽", "SPOR", "Spor"),
+                    Triple("★", "FAV", "FAVORİLER"),
+                    Triple("🔞", "+18", "+18")
+                )
+                navItems.forEach { item ->
+                    val active = when (item.third) {
+                        "FAVORİLER" -> showFavorites
+                        "+18" -> selectedCategory == "+18"
+                        else -> selectedCategory == item.third && !showFavorites
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 5.dp)
+                            .background(if (active) Color(0xFF263B55) else Color.Transparent, RoundedCornerShape(12.dp))
+                            .clickable {
+                                when (item.third) {
+                                    "FAVORİLER" -> { showFavorites = !showFavorites; selectedCategory = "Tümü" }
+                                    "+18" -> { adultPin = ""; adultPinError = ""; showAdultPinDialog = true }
+                                    "Film Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Film") } ?: "Film Kanalları"; showFavorites = false }
+                                    "Dizi Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Dizi") } ?: "Dizi Kanalları"; showFavorites = false }
+                                    else -> { selectedCategory = item.third; showFavorites = false }
+                                }
+                            }
+                            .padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(item.first, color = if (active) Color(0xFFFFC928) else Color(0xFFB8C5D9), fontSize = 19.sp)
+                        Text(item.second, color = if (active) Color.White else Color(0xFF8D9BB1), fontSize = 8.sp)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { startAppUpdate(context, { message = it }, { updating = it }) }) {
+                    Text("⬆", color = Color(0xFF43D9A0), fontSize = 18.sp)
+                }
             }
-            Column(Modifier.weight(1f).padding(14.dp)) {
-                Box(Modifier.fillMaxWidth().height(125.dp).background(Color(0xFF1B3150),RoundedCornerShape(16.dp)).padding(16.dp)) {
-                    Column(Modifier.align(Alignment.CenterStart)) { Text("EĞLENCEYE HOŞ GELDİN",color=Color(0xFFFFC84A),fontSize=11.sp); Text("İzlemenin keyfi
-tek ekranda",color=Color.White,fontSize=25.sp); Text(message,color=Color(0xFFB8C5D9),fontSize=10.sp,maxLines=1) }
-                    Text("▶",Modifier.align(Alignment.CenterEnd),color=Color(0xFF43D9A0),fontSize=48.sp)
+            Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("IPTV PRO", color = Color.White, fontSize = 23.sp)
+                        Text("TELEVİZYONUN YENİ ADRESİ", color = Color(0xFFFFC928), fontSize = 9.sp)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(if (loading) "YÜKLENİYOR" else "● CANLI", color = Color(0xFF43D9A0), fontSize = 10.sp)
                 }
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Kanal / içerik ara")})
-                Spacer(Modifier.height(8.dp))
-                LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                    items(listOf("ANA SAYFA","CANLI TV","FİLMLER","DİZİLER","FAVORİLER","+18")) { tab ->
-                        FilterChip(tab, when(tab){"CANLI TV"->selectedCategory=="Tümü";"FAVORİLER"->showFavorites;"+18"->selectedCategory=="+18";"FİLMLER"->selectedCategory.contains("Film");"DİZİLER"->selectedCategory.contains("Dizi");else->false},Color(0xFFFFC84A)) {
-                            when(tab) {
-                                "ANA SAYFA","CANLI TV"->{selectedCategory="Tümü";showFavorites=false}
-                                "FİLMLER"->{selectedCategory=categories.firstOrNull{it.contains("Film")} ?: "Film Kanalları";showFavorites=false}
-                                "DİZİLER"->{selectedCategory=categories.firstOrNull{it.contains("Dizi")} ?: "Dizi Kanalları";showFavorites=false}
-                                "FAVORİLER"->showFavorites=!showFavorites
-                                "+18"->{adultPin="";adultPinError="";showAdultPinDialog=true}
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item {
+                        Box(
+                            Modifier.fillMaxWidth().height(150.dp)
+                                .background(
+                                    Brush.linearGradient(listOf(Color(0xFF7A1F2B), Color(0xFF263B59), Color(0xFF123C36))),
+                                    RoundedCornerShape(18.dp)
+                                ).padding(17.dp)
+                        ) {
+                            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f)) {
+                                Text("IPTV PRO • ÖZEL SEÇKİ", color = Color(0xFFFFD45C), fontSize = 10.sp)
+                                Text("Eğlence\nt ek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
+                                Text(message, color = Color(0xFFD2D9E5), fontSize = 9.sp, maxLines = 2)
+                            }
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(R.drawable.iptv_eagle),
+                                "Kartal", Modifier.size(76.dp).align(Alignment.CenterEnd)
+                            )
+                        }
+                    }
+                    item {
+                        OutlinedTextField(
+                            value = search, onValueChange = { search = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true, label = { Text("⌕  Kanal veya içerik ara") }
+                        )
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (showFavorites) "FAVORİLERİM" else if (selectedCategory == "Tümü") "ÖNE ÇIKAN YAYINLAR" else selectedCategory.uppercase(), color = Color.White, fontSize = 15.sp)
+                            TextButton(onClick = { loadPlaylist() }, enabled = !loading) {
+                                Text(if (loading) "BEKLE" else "↻ YENİLE", color = Color(0xFF43D9A0), fontSize = 11.sp)
                             }
                         }
                     }
-                    items(categories) { cat -> FilterChip(cat,selectedCategory==cat,Color(0xFF43D9A0)){selectedCategory=cat;showFavorites=false} }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(if(selectedCategory=="Tümü") "ÖNE ÇIKAN YAYINLAR" else selectedCategory.uppercase(),color=Color.White,fontSize=15.sp)
-                Spacer(Modifier.height(8.dp))
-                LazyRow(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                    items(filtered,key={it.url}) { ch ->
-                        Column(Modifier.width(140.dp).fillMaxHeight().background(Color(0xFF17243A),RoundedCornerShape(12.dp)).clickable{play(ch)}.padding(8.dp)) {
-                            Box(Modifier.fillMaxWidth().weight(1f).background(Color(0xFF263B59),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center) {
-                                if(!ch.logo.isNullOrBlank()) coil.compose.AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.fillMaxSize())
-                                else Text(if(ch.category.contains("Film")) "🎬" else "▶",fontSize=36.sp,color=Color(0xFFFFC84A))
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            items(listOf("Tümü", "Film Kanalları", "Ücretsiz Klasik Filmler", "Dizi Kanalları", "Spor")) { cat ->
+                                FilterChip(cat, selectedCategory == cat, Color(0xFFFFC928)) {
+                                    selectedCategory = cat
+                                    showFavorites = false
+                                }
                             }
-                            Spacer(Modifier.height(7.dp)); Text(ch.name,color=Color.White,fontSize=12.sp,maxLines=2); Text(ch.category,color=Color(0xFF9EACC5),fontSize=10.sp)
-                            Row { Text("İZLE",color=Color(0xFF43D9A0),fontSize=11.sp); Spacer(Modifier.weight(1f)); Text(if(favorites.contains(ch.url)) "★" else "☆",color=Color(0xFFFFC84A),modifier=Modifier.clickable{favorites=if(favorites.contains(ch.url))favorites-ch.url else favorites+ch.url}) }
                         }
                     }
+                    item {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            items(filtered, key = { it.url }) { ch ->
+                                Column(
+                                    Modifier.width(132.dp).height(174.dp)
+                                        .background(Color(0xFF17243A), RoundedCornerShape(13.dp))
+                                        .clickable { play(ch) }.padding(8.dp)
+                                ) {
+                                    Box(
+                                        Modifier.fillMaxWidth().weight(1f)
+                                            .background(Color(0xFF263B59), RoundedCornerShape(9.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (!ch.logo.isNullOrBlank()) {
+                                            coil.compose.AsyncImage(model = ch.logo, contentDescription = ch.name, modifier = Modifier.fillMaxSize())
+                                        } else {
+                                            Text(if (ch.category.contains("Film")) "🎬" else if (ch.category == "Spor") "⚽" else "▶", fontSize = 34.sp)
+                                        }
+                                    }
+                                    Spacer(Modifier.height(7.dp))
+                                    Text(ch.name, color = Color.White, fontSize = 11.sp, maxLines = 2)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(ch.category, color = Color(0xFF9EACC5), fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                        Text(if (favorites.contains(ch.url)) "★" else "☆", color = Color(0xFFFFC928), modifier = Modifier.clickable {
+                                            favorites = if (favorites.contains(ch.url)) favorites - ch.url else favorites + ch.url
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (currentChannel != "IPTV PRO'ya hoş geldin") {
+                        item {
+                            Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp)
+                            AndroidView(
+                                factory = { ctx -> PlayerView(ctx).also { view -> view.player = player; view.useController = true } },
+                                modifier = Modifier.fillMaxWidth().height(190.dp)
+                            )
+                        }
+                    }
+                    item {
+                        Text("IPTV PRO", color = Color(0xFF71829D), fontSize = 10.sp, modifier = Modifier.padding(bottom = 16.dp))
+                    }
                 }
-                Row(verticalAlignment=Alignment.CenterVertically) { Text("OYNATILIYOR: $currentChannel",color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1f)); TextButton(onClick={loadPlaylist()},enabled=!loading){Text("YENİLE")} }
-                AndroidView(factory={ctx->PlayerView(ctx).also { view -> view.player = player; view.useController = true }},modifier=Modifier.height(1.dp).fillMaxWidth())
             }
         }
     }
