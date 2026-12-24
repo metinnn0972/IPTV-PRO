@@ -10,6 +10,9 @@ import android.content.Intent
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -85,6 +88,18 @@ private fun IptvProApp() {
     var showAdultPinDialog by remember { mutableStateOf(false) }
     var adultPin by remember { mutableStateOf("") }
     var adultPinError by remember { mutableStateOf("") }
+    var isFullscreen by remember { mutableStateOf(false) }
+
+    val activity = context as? ComponentActivity
+    fun setFullscreen(enabled: Boolean) {
+        isFullscreen = enabled
+        activity?.requestedOrientation = if (enabled) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        activity?.window?.let { window ->
+            val controller = WindowInsetsControllerCompat(window, window.decorView)
+            if (enabled) controller.hide(WindowInsetsCompat.Type.systemBars()) else controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    BackHandler(enabled = isFullscreen) { setFullscreen(false) }
 
     DisposableEffect(player) {
         onDispose { player.release() }
@@ -161,6 +176,17 @@ private fun IptvProApp() {
     }
 
     MaterialTheme {
+        if (isFullscreen) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                AndroidView(
+                    factory = { ctx -> PlayerView(ctx).also { view -> view.player = player; view.useController = true; view.resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT } },
+                    modifier = Modifier.fillMaxSize()
+                )
+                TextButton(onClick = { setFullscreen(false) }, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+                    Text("⛶ KÜÇÜLT", color = Color.White)
+                }
+            }
+        } else {
         if (showAdultPinDialog) {
             AlertDialog(
                 onDismissRequest = { showAdultPinDialog = false },
@@ -333,7 +359,10 @@ private fun IptvProApp() {
                     }
                     if (currentChannel != "IPTV PRO'ya hoş geldin") {
                         item {
-                            Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { setFullscreen(true) }) { Text("⛶ TAM EKRAN", color = Color(0xFFFFC928), fontSize = 10.sp) }
+                            }
                             AndroidView(
                                 factory = { ctx -> PlayerView(ctx).also { view -> view.player = player; view.useController = true } },
                                 modifier = Modifier.fillMaxWidth().height(190.dp)
@@ -345,6 +374,7 @@ private fun IptvProApp() {
                     }
                 }
             }
+        }
         }
     }
 }
