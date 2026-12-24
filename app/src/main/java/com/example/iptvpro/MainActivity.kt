@@ -141,183 +141,55 @@ private fun IptvProApp() {
 
     MaterialTheme {
         if (showAdultPinDialog) {
-            AlertDialog(
-                onDismissRequest = { showAdultPinDialog = false },
-                title = { Text("+18 Kategorisi") },
-                text = {
-                    Column {
-                        Text("Bu kategoriyi açmak için şifre girin.")
-                        OutlinedTextField(value = adultPin, onValueChange = { adultPin = it.take(8); adultPinError = "" }, singleLine = true, label = { Text("Şifre") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                        if (adultPinError.isNotBlank()) Text(adultPinError, color = Color.Red)
-                    }
-                },
-                confirmButton = { TextButton(onClick = {
-                    if (adultPin == "1234") { adultUnlocked = true; selectedCategory = "+18"; showFavorites = false; showAdultPinDialog = false }
-                    else adultPinError = "Şifre yanlış."
-                }) { Text("AÇ") } },
-                dismissButton = { TextButton(onClick = { showAdultPinDialog = false }) { Text("İPTAL") } }
-            )
+            AlertDialog(onDismissRequest = { showAdultPinDialog = false }, title = { Text("+18 Kategorisi") },
+                text = { Column { Text("PIN girin"); OutlinedTextField(value = adultPin, onValueChange = { adultPin = it.take(8) }, label = { Text("PIN") }); if(adultPinError.isNotBlank()) Text(adultPinError, color=Color.Red) } },
+                confirmButton = { TextButton(onClick = { if(adultPin=="1234"){adultUnlocked=true;selectedCategory="+18";showAdultPinDialog=false}else adultPinError="Şifre yanlış" }) { Text("AÇ") } })
         }
-        Column(
-            Modifier.fillMaxSize().background(Color(0xFF0B1020)).padding(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("IPTV", color = Color.White, fontSize = 28.sp)
-                Text(" PRO", color = Color(0xFF38D6A5), fontSize = 28.sp)
-                Spacer(Modifier.weight(1f))
-                Text("LIVE PLAYER", color = Color(0xFF9AA8C2), fontSize = 11.sp)
+        Column(Modifier.fillMaxSize().background(Color(0xFF080D18))) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF111B2D)).padding(14.dp), verticalAlignment=Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.iptv_eagle), "Kartal", Modifier.size(52.dp))
+                Spacer(Modifier.width(10.dp)); Column { Text("IPTV PRO", color=Color.White, fontSize=24.sp); Text("CANLI TV • FİLM • DİZİ", color=Color(0xFFFFC84A), fontSize=10.sp) }
+                Spacer(Modifier.weight(1f)); TextButton(onClick={startAppUpdate(context,{message=it},{updating=it})}) { Text(if(updating) "İNDİRİLİYOR" else "GÜNCELLE", color=Color(0xFF43D9A0)) }
             }
-            Spacer(Modifier.height(10.dp))
-
-            Box(
-                Modifier.fillMaxWidth().height(205.dp)
-                    .background(Color.Black, RoundedCornerShape(14.dp))
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        PlayerView(ctx).apply {
-                            this.player = player
-                            useController = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            Text(currentChannel, color = Color.White, fontSize = 17.sp, modifier = Modifier.padding(top = 8.dp))
-
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
-                value = playlistUrl,
-                onValueChange = { playlistUrl = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Türk kanalları kaynağı") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    textColor = Color.White,
-                    focusedBorderColor = Color(0xFF38D6A5),
-                    unfocusedBorderColor = Color(0xFF46516A),
-                    focusedLabelColor = Color(0xFF38D6A5),
-                    unfocusedLabelColor = Color(0xFF9AA8C2)
-                )
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = personalPlaylistUrl,
-                onValueChange = { personalPlaylistUrl = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Kendi IPTV M3U / M3U8 bağlantın (isteğe bağlı)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    textColor = Color.White,
-                    focusedBorderColor = Color(0xFF38D6A5),
-                    unfocusedBorderColor = Color(0xFF46516A),
-                    focusedLabelColor = Color(0xFF38D6A5),
-                    unfocusedLabelColor = Color(0xFF9AA8C2)
-                )
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = movieChannelsUrl,
-                onValueChange = { movieChannelsUrl = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Film kanalları M3U kaynağı") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                colors = TextFieldDefaults.outlinedTextFieldColors(textColor = Color.White, focusedBorderColor = Color(0xFF38D6A5), unfocusedBorderColor = Color(0xFF46516A), focusedLabelColor = Color(0xFF38D6A5), unfocusedLabelColor = Color(0xFF9AA8C2))
-            )
-            Spacer(Modifier.height(6.dp))
-            OutlinedTextField(
-                value = publicDomainMoviesUrl,
-                onValueChange = { publicDomainMoviesUrl = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Ücretsiz klasik filmler M3U kaynağı") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                colors = TextFieldDefaults.outlinedTextFieldColors(textColor = Color.White, focusedBorderColor = Color(0xFF38D6A5), unfocusedBorderColor = Color(0xFF46516A), focusedLabelColor = Color(0xFF38D6A5), unfocusedLabelColor = Color(0xFF9AA8C2))
-            )
-            Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = { loadPlaylist() },
-                enabled = !loading,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF168C70), contentColor = Color.White)
-            ) {
-                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "KANALLARI VE FİLMLERİ GÜNCELLE")
-            }
-            Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
-            Button(
-                onClick = { startAppUpdate(context, { message = it }, { updating = it }) },
-                enabled = !updating,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF34496B), contentColor = Color.White)
-            ) {
-                Text(if (updating) "GÜNCELLEME İNDİRİLİYOR..." else "UYGULAMAYI GÜNCELLE")
-            }
-
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                label = { Text("Kanal ara") },
-                colors = TextFieldDefaults.outlinedTextFieldColors(
-                    textColor = Color.White,
-                    focusedBorderColor = Color(0xFF38D6A5),
-                    unfocusedBorderColor = Color(0xFF46516A),
-                    focusedLabelColor = Color(0xFF38D6A5),
-                    unfocusedLabelColor = Color(0xFF9AA8C2)
-                )
-            )
-            Spacer(Modifier.height(7.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                item {
-                    FilterChip("Favoriler", showFavorites, Color(0xFFB58BFF)) { showFavorites = !showFavorites }
+            Column(Modifier.weight(1f).padding(14.dp)) {
+                Box(Modifier.fillMaxWidth().height(125.dp).background(Color(0xFF1B3150),RoundedCornerShape(16.dp)).padding(16.dp)) {
+                    Column(Modifier.align(Alignment.CenterStart)) { Text("EĞLENCEYE HOŞ GELDİN",color=Color(0xFFFFC84A),fontSize=11.sp); Text("İzlemenin keyfi\ntek ekranda",color=Color.White,fontSize=25.sp); Text(message,color=Color(0xFFB8C5D9),fontSize=10.sp,maxLines=1) }
+                    Text("▶",Modifier.align(Alignment.CenterEnd),color=Color(0xFF43D9A0),fontSize=48.sp)
                 }
-                items(categories) { category ->
-                    FilterChip(category, selectedCategory == category, if (category == "+18") Color(0xFFE05272) else Color(0xFF38D6A5)) {
-                        if (category == "+18" && !adultUnlocked) {
-                            adultPin = ""
-                            adultPinError = ""
-                            showAdultPinDialog = true
-                        } else {
-                            selectedCategory = category
-                            showFavorites = false
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(value=search,onValueChange={search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Kanal / içerik ara")})
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                    items(listOf("ANA SAYFA","CANLI TV","FİLMLER","DİZİLER","FAVORİLER","+18")) { tab ->
+                        FilterChip(tab, when(tab){"CANLI TV"->selectedCategory=="Tümü";"FAVORİLER"->showFavorites;"+18"->selectedCategory=="+18";"FİLMLER"->selectedCategory.contains("Film");"DİZİLER"->selectedCategory.contains("Dizi");else->false},Color(0xFFFFC84A)) {
+                            when(tab) {
+                                "ANA SAYFA","CANLI TV"->{selectedCategory="Tümü";showFavorites=false}
+                                "FİLMLER"->{selectedCategory=categories.firstOrNull{it.contains("Film")} ?: "Film Kanalları";showFavorites=false}
+                                "DİZİLER"->{selectedCategory=categories.firstOrNull{it.contains("Dizi")} ?: "Dizi Kanalları";showFavorites=false}
+                                "FAVORİLER"->showFavorites=!showFavorites
+                                "+18"->{adultPin="";adultPinError="";showAdultPinDialog=true}
+                            }
+                        }
+                    }
+                    items(categories) { cat -> FilterChip(cat,selectedCategory==cat,Color(0xFF43D9A0)){selectedCategory=cat;showFavorites=false} }
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(if(selectedCategory=="Tümü") "ÖNE ÇIKAN YAYINLAR" else selectedCategory.uppercase(),color=Color.White,fontSize=15.sp)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    items(filtered,key={it.url}) { ch ->
+                        Column(Modifier.width(140.dp).fillMaxHeight().background(Color(0xFF17243A),RoundedCornerShape(12.dp)).clickable{play(ch)}.padding(8.dp)) {
+                            Box(Modifier.fillMaxWidth().weight(1f).background(Color(0xFF263B59),RoundedCornerShape(8.dp)),contentAlignment=Alignment.Center) {
+                                if(!ch.logo.isNullOrBlank()) coil.compose.AsyncImage(model=ch.logo,contentDescription=ch.name,modifier=Modifier.fillMaxSize())
+                                else Text(if(ch.category.contains("Film")) "🎬" else "▶",fontSize=36.sp,color=Color(0xFFFFC84A))
+                            }
+                            Spacer(Modifier.height(7.dp)); Text(ch.name,color=Color.White,fontSize=12.sp,maxLines=2); Text(ch.category,color=Color(0xFF9EACC5),fontSize=10.sp)
+                            Row { Text("İZLE",color=Color(0xFF43D9A0),fontSize=11.sp); Spacer(Modifier.weight(1f)); Text(if(favorites.contains(ch.url)) "★" else "☆",color=Color(0xFFFFC84A),modifier=Modifier.clickable{favorites=if(favorites.contains(ch.url))favorites-ch.url else favorites+ch.url}) }
                         }
                     }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("KANALLAR  ·  ${filtered.size}", color = Color.White, fontSize = 16.sp)
-            LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(filtered, key = { it.url }) { channel ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(Color(0xFF192238), RoundedCornerShape(10.dp))
-                            .clickable { play(channel) }
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("▶", color = Color(0xFF38D6A5), fontSize = 17.sp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(channel.name, color = Color.White, fontSize = 14.sp)
-                            Text(channel.category, color = Color(0xFF9AA8C2), fontSize = 11.sp)
-                        }
-                        Text(
-                            if (favorites.contains(channel.url)) "★" else "☆",
-                            color = Color(0xFFFFD166),
-                            fontSize = 23.sp,
-                            modifier = Modifier.clickable {
-                                favorites = if (favorites.contains(channel.url)) favorites - channel.url else favorites + channel.url
-                            }.padding(horizontal = 8.dp)
-                        )
-                    }
-                }
+                Row(verticalAlignment=Alignment.CenterVertically) { Text("OYNATILIYOR: $currentChannel",color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1f)); TextButton(onClick={loadPlaylist()},enabled=!loading){Text("YENİLE")} }
+                AndroidView(factory={ctx->PlayerView(ctx).apply{player=player;useController=true}},modifier=Modifier.height(1.dp).fillMaxWidth())
             }
         }
     }
