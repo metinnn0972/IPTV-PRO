@@ -68,7 +68,7 @@ private fun IptvProApp() {
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Türk kanalları, film kanalları ve kamu malı klasik filmler ayrı kategorilerde yükleniyor.") }
+    var message by remember { mutableStateOf("Türk kanalları, filmler ve GitHub +18 listesi otomatik güncelleniyor.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
     var adultUnlocked by remember { mutableStateOf(false) }
@@ -124,7 +124,7 @@ private fun IptvProApp() {
                 selectedCategory = "Tümü"
                 showFavorites = false
                 val adultCount = result.count { it.category == "+18" }
-                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. +18 listesinde $adultCount kayıt var."
+                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. GitHub +18 listesinden $adultCount kayıt alındı. Yenileme: 6 saatte bir."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
@@ -139,7 +139,7 @@ private fun IptvProApp() {
     LaunchedEffect(Unit) {
         loadPlaylist()
         while (true) {
-            delay(12 * 60 * 60 * 1000L)
+            delay(6 * 60 * 60 * 1000L)
             loadPlaylist()
         }
     }
