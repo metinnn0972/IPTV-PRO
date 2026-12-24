@@ -42,7 +42,12 @@ import java.net.HttpURLConnection
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(\n            "adult_m3u_daily_refresh",\n            androidx.work.ExistingPeriodicWorkPolicy.KEEP,\n            androidx.work.PeriodicWorkRequestBuilder<AdultPlaylistDiscoveryWorker>(24, java.util.concurrent.TimeUnit.HOURS).build()\n        )\n        setContent { IptvProApp() }
+        androidx.work.WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+            "adult_m3u_daily_refresh",
+            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
+            androidx.work.PeriodicWorkRequestBuilder<AdultPlaylistDiscoveryWorker>(24, java.util.concurrent.TimeUnit.HOURS).build()
+        )
+        setContent { IptvProApp() }
     }
 }
 
@@ -162,7 +167,8 @@ private fun IptvProApp() {
             }
             Column(Modifier.weight(1f).padding(14.dp)) {
                 Box(Modifier.fillMaxWidth().height(125.dp).background(Color(0xFF1B3150),RoundedCornerShape(16.dp)).padding(16.dp)) {
-                    Column(Modifier.align(Alignment.CenterStart)) { Text("EĞLENCEYE HOŞ GELDİN",color=Color(0xFFFFC84A),fontSize=11.sp); Text("İzlemenin keyfi\ntek ekranda",color=Color.White,fontSize=25.sp); Text(message,color=Color(0xFFB8C5D9),fontSize=10.sp,maxLines=1) }
+                    Column(Modifier.align(Alignment.CenterStart)) { Text("EĞLENCEYE HOŞ GELDİN",color=Color(0xFFFFC84A),fontSize=11.sp); Text("İzlemenin keyfi
+tek ekranda",color=Color.White,fontSize=25.sp); Text(message,color=Color(0xFFB8C5D9),fontSize=10.sp,maxLines=1) }
                     Text("▶",Modifier.align(Alignment.CenterEnd),color=Color(0xFF43D9A0),fontSize=48.sp)
                 }
                 Spacer(Modifier.height(12.dp))
