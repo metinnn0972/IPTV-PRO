@@ -59,13 +59,15 @@ private fun IptvProApp() {
     val player = remember { ExoPlayer.Builder(context).build() }
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
     var personalPlaylistUrl by remember { mutableStateOf("") }
+    var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
+    var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Sadece seçilmiş Türk ulusal kanalları yükleniyor. Kendi listen eklense bile yalnızca seçili Türk kanalları gösterilir.") }
+    var message by remember { mutableStateOf("Türk kanalları, film kanalları ve kamu malı klasik filmler ayrı kategorilerde yükleniyor.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
     var adultUnlocked by remember { mutableStateOf(false) }
@@ -104,15 +106,20 @@ private fun IptvProApp() {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
                     if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
-                        combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
+                        combined.addAll(downloadM3u(personalPlaylistUrl.trim()).filter { isSelectedTurkishChannel(it.name) })
                     }
-                    // Keep only a small, curated selection of well-known Turkish channels.
-                    combined.filter { isSelectedTurkishChannel(it.name) }.distinctBy { it.url }
+                    val movieChannels = if (movieChannelsUrl.isNotBlank()) {
+                        downloadM3u(movieChannelsUrl.trim()).map { it.copy(category = "Film Kanalları") }
+                    } else emptyList()
+                    val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
+                        downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") }
+                    } else emptyList()
+                    combined.filter { isSelectedTurkishChannel(it.name) } + movieChannels + publicDomainMovies
                 }
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
-                message = if (result.isEmpty()) "Seçili Türk kanalları bulunamadı. Kaynağı veya bağlantıyı kontrol et." else "${result.size} seçilmiş Türk kanalı yüklendi."
+                message = if (result.isEmpty()) "Seçili Türk kanalları bulunamadı. Kaynağı veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. Türk kanalları, film kanalları ve klasik filmler kategorilere ayrıldı."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
@@ -211,13 +218,33 @@ private fun IptvProApp() {
                 )
             )
             Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = movieChannelsUrl,
+                onValueChange = { movieChannelsUrl = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Film kanalları M3U kaynağı") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = TextFieldDefaults.outlinedTextFieldColors(textColor = Color.White, focusedBorderColor = Color(0xFF38D6A5), unfocusedBorderColor = Color(0xFF46516A), focusedLabelColor = Color(0xFF38D6A5), unfocusedLabelColor = Color(0xFF9AA8C2))
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedTextField(
+                value = publicDomainMoviesUrl,
+                onValueChange = { publicDomainMoviesUrl = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Ücretsiz klasik filmler M3U kaynağı") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = TextFieldDefaults.outlinedTextFieldColors(textColor = Color.White, focusedBorderColor = Color(0xFF38D6A5), unfocusedBorderColor = Color(0xFF46516A), focusedLabelColor = Color(0xFF38D6A5), unfocusedLabelColor = Color(0xFF9AA8C2))
+            )
+            Spacer(Modifier.height(6.dp))
             Button(
                 onClick = { loadPlaylist() },
                 enabled = !loading,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF168C70), contentColor = Color.White)
             ) {
-                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "TÜRK KANALLARINI GÜNCELLE")
+                Text(if (loading) "KANALLAR YÜKLENİYOR..." else "KANALLARI VE FİLMLERİ GÜNCELLE")
             }
             Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
             Button(
