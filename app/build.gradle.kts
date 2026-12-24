@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "1.4"
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     compileOptions {
