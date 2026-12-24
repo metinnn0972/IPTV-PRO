@@ -122,6 +122,10 @@ private fun IptvProApp() {
 
     fun play(channel: Channel) {
         currentChannel = channel.name
+        if (channel.url.startsWith("placeholder://")) {
+            message = "${channel.name}: Lisanslı yayın bağlantısı henüz eklenmedi."
+            return
+        }
         player.setMediaItem(MediaItem.fromUri(channel.url))
         player.prepare()
         player.playWhenReady = true
@@ -156,7 +160,18 @@ private fun IptvProApp() {
                             downloadM3u(sportsPlaylistUrl.trim()).map { it.copy(category = "Spor") }
                         }.getOrDefault(emptyList())
                     } else emptyList()
-                    val documentaryChannels = if (documentaryPlaylistUrl.isNotBlank()) {\n                        runCatching { downloadM3u(documentaryPlaylistUrl.trim()).map { it.copy(category = "Belgesel Kanalları") } }.getOrDefault(emptyList())\n                    } else emptyList()\n                    val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
+                    val documentaryChannels = if (documentaryPlaylistUrl.isNotBlank()) {
+                        runCatching { downloadM3u(documentaryPlaylistUrl.trim()).map { it.copy(category = "Belgesel Kanalları") } }.getOrDefault(emptyList())
+                    } else emptyList()
+                    val beinPlaceholders = (
+                        (1..10).map { "beIN SPORTS $it" } +
+                        listOf("beIN SPORTS 11", "beIN SPORTS 12") +
+                        (1..16).map { "beIN SPORTS FR $it" } +
+                        (1..3).map { "beIN MOVIES $it" }
+                    ).map { name ->
+                        Channel(name, "placeholder://${name.replace(" ", "_")}", if (name.contains("MOVIES")) "Film Kanalları" else "Spor")
+                    }
+                    val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
                         runCatching { downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") } }.getOrDefault(emptyList())
                     } else emptyList()
                     val adultPlaylistUrls = listOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u", "https://iptvmate.net/files/xxx.m3u", "https://iptvmate.net/files/adult.m3u") +
@@ -168,7 +183,7 @@ private fun IptvProApp() {
                             }
                         }.getOrDefault(emptyList())
                     }.distinctBy { it.url }
-                    (combined + sportsChannels + movieChannels + documentaryChannels + publicDomainMovies + adultStreams)
+                    (combined + sportsChannels + movieChannels + documentaryChannels + publicDomainMovies + adultStreams + beinPlaceholders)
                     .distinctBy { it.url }
                     .map { item ->
                         val translatedCategory = when {
@@ -308,7 +323,8 @@ private fun IptvProApp() {
                     Triple("▣", "CANLI", "Tümü"),
                     Triple("▶", "FİLM", "Film Kanalları"),
                     Triple("▤", "DİZİ", "Dizi Kanalları"),
-                    Triple("⚽", "SPOR", "Spor"),\n                    Triple("▧", "BELGESEL", "Belgesel Kanalları"),
+                    Triple("⚽", "SPOR", "Spor"),
+                    Triple("▧", "BELGESEL", "Belgesel Kanalları"),
                     Triple("★", "FAV", "FAVORİLER"),
                     Triple("🔞", "+18", "+18")
                 )
@@ -325,7 +341,8 @@ private fun IptvProApp() {
                                 when (item.third) {
                                     "FAVORİLER" -> { showFavorites = !showFavorites; selectedCategory = "Tümü" }
                                     "+18" -> { adultPin = ""; adultPinError = ""; showAdultPinDialog = true }
-                                    "Film Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Film") } ?: "Film Kanalları"; showFavorites = false }\n                                    "Belgesel Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Belgesel") } ?: "Belgesel Kanalları"; showFavorites = false }
+                                    "Film Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Film") } ?: "Film Kanalları"; showFavorites = false }
+                                    "Belgesel Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Belgesel") } ?: "Belgesel Kanalları"; showFavorites = false }
                                     "Dizi Kanalları" -> { selectedCategory = categories.firstOrNull { it.contains("Dizi") } ?: "Dizi Kanalları"; showFavorites = false }
                                     else -> { selectedCategory = item.third; showFavorites = false }
                                 }
@@ -371,7 +388,8 @@ private fun IptvProApp() {
                         ) {
                             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.78f)) {
                                 Text("IPTV PRO • ÖZEL SEÇKİ", color = Color(0xFFFFD45C), fontSize = 10.sp)
-                                Text("İzlemenin keyfi\ntek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
+                                Text("İzlemenin keyfi
+tek ekranda.", color = Color.White, fontSize = 25.sp, lineHeight = 28.sp)
                                 Text(message, color = Color(0xFFD2D9E5), fontSize = 9.sp, maxLines = 2)
                             }
                             androidx.compose.foundation.Image(
