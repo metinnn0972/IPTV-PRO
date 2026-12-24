@@ -191,7 +191,7 @@ private fun IptvProApp() {
                 selectedCategory = "Tümü"
                 showFavorites = false
                 val adultCount = result.count { it.category == "+18" }
-                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. Üç +18 kaynağından $adultCount kayıt alındı. Yenileme: 6 saatte bir."
+                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. Türkiye ve Türkçe listeleri birleştirildi. $adultCount +18 kayıt bulundu. Yenileme: 6 saatte bir."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
