@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -72,7 +75,9 @@ private fun IptvProApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
-    var personalPlaylistUrl by remember { mutableStateOf("") }
+    var personalPlaylistUrl by remember { mutableStateOf(loadPrivatePlaylistUrl(context)) }
+    var sourceInput by remember { mutableStateOf("") }
+    var showSourceDialog by remember { mutableStateOf(false) }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
     var sportsPlaylistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/sports.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
@@ -195,6 +200,45 @@ private fun IptvProApp() {
                 }
             }
         } else {
+        if (showSourceDialog) {
+            AlertDialog(
+                onDismissRequest = { showSourceDialog = false },
+                title = { Text("Özel yayın kaynağı", color = Color.White) },
+                text = {
+                    Column {
+                        Text("Abonelik adresi telefonda şifreli saklanır ve ekranda gizlenir.", color = Color.LightGray)
+                        OutlinedTextField(
+                            value = sourceInput,
+                            onValueChange = { sourceInput = it },
+                            label = { Text("M3U adresi") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val candidate = sourceInput.trim()
+                        if (candidate.startsWith("https://", true)) {
+                            savePrivatePlaylistUrl(context, candidate)
+                            personalPlaylistUrl = candidate
+                            sourceInput = ""
+                            showSourceDialog = false
+                            loadPlaylist()
+                        } else {
+                            message = "Güvenlik için özel abonelik adresi HTTPS olmalı."
+                        }
+                    }) { Text("ŞİFRELE VE KAYDET", color = Color(0xFFFFC928)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { sourceInput = ""; showSourceDialog = false }) {
+                        Text("İPTAL", color = Color.LightGray)
+                    }
+                },
+                backgroundColor = Color(0xFF17243A)
+            )
+        }
         if (showAdultPinDialog) {
             AlertDialog(
                 onDismissRequest = { showAdultPinDialog = false },
@@ -284,6 +328,9 @@ private fun IptvProApp() {
                         Text("TELEVİZYONUN YENİ ADRESİ", color = Color(0xFFFFC928), fontSize = 9.sp)
                     }
                     Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { sourceInput = ""; showSourceDialog = true }) {
+                        Text("⚙ KAYNAK", color = Color(0xFFFFC928), fontSize = 10.sp)
+                    }
                     Text(if (loading) "YÜKLENİYOR" else "● CANLI", color = Color(0xFF43D9A0), fontSize = 10.sp)
                 }
                 LazyColumn(
@@ -516,4 +563,25 @@ private fun downloadM3u(address: String): List<Channel> {
     } finally {
         connection.disconnect()
     }
+}
+
+private fun privatePlaylistPreferences(context: Context): android.content.SharedPreferences {
+    val masterKey = MasterKey.Builder(context)
+        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+        .build()
+    return EncryptedSharedPreferences.create(
+        context,
+        "iptv_private_sources",
+        masterKey,
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
+}
+
+private fun loadPrivatePlaylistUrl(context: Context): String =
+    runCatching { privatePlaylistPreferences(context).getString("private_m3u_url", "").orEmpty() }
+        .getOrDefault("")
+
+private fun savePrivatePlaylistUrl(context: Context, address: String) {
+    privatePlaylistPreferences(context).edit().putString("private_m3u_url", address).apply()
 }
