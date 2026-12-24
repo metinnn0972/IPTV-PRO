@@ -95,6 +95,9 @@ private fun IptvProApp() {
                 val result = withContext(Dispatchers.IO) {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
+                    // Dedicated public movie-channel category, refreshed with the main playlist
+                    combined.addAll(downloadM3u("https://iptv-org.github.io/iptv/categories/movies.m3u"))
+                    combined.addAll(downloadM3u("https://iptv-org.github.io/iptv/categories/series.m3u"))
                     // Public-domain / openly licensed VOD catalogues
                     combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u"))
                     combined.addAll(downloadM3u("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/series.m3u"))
@@ -314,6 +317,8 @@ private fun downloadM3u(address: String): List<Channel> {
             if (line.startsWith("#EXTINF", ignoreCase = true)) {
                 name = line.substringAfterLast(',', "Kanal").trim().ifBlank { "Kanal" }
                 group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: "Diğer"
+                if (group.equals("Movies", true)) group = "Film Kanalları"
+                if (group.equals("Series", true)) group = "Dizi Kanalları"
                 if (group.contains("18") || group.contains("adult", true) || group.contains("xxx", true)) group = "+18"
                 logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1)
             } else if (line.isNotBlank() && !line.startsWith("#") &&
