@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,6 +19,14 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Keep the same debug signing key between builds so in-app updates
+      # can install over the existing app instead of requiring uninstall.
+      - name: Restore stable Android signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ${{ runner.os }}-iptv-pro-debug-signing-v1
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -23,7 +34,21 @@ jobs:
       - name: Build APK
         run: gradle assembleDebug
 
-      - uses: actions/upload-artifact@v4
+      - name: Prepare release APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk IPTV-PRO.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
           name: IPTV-PRO-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: IPTV-PRO.apk
+
+      - name: Publish APK for in-app updates
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.2.${{ github.run_number }}"
+          gh release create "$TAG" ./IPTV-PRO.apk \
+            --title "IPTV PRO 1.2" \
+            --notes "IPTV PRO Android güncellemesi. Uygulama içindeki Güncelle düğmesiyle kurulabilir."
