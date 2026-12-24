@@ -1,6 +1,13 @@
 package com.example.iptvpro
 
 import android.os.Bundle
+import java.io.File
+import androidx.core.content.FileProvider
+import android.provider.Settings
+import android.os.Build
+import android.net.Uri
+import android.content.Intent
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -57,6 +64,7 @@ private fun IptvProApp() {
     var selectedCategory by remember { mutableStateOf("Tümü") }
     var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
     var loading by remember { mutableStateOf(false) }
+    var updating by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Sadece seçilmiş Türk ulusal kanalları yükleniyor. Kendi listen eklense bile yalnızca seçili Türk kanalları gösterilir.") }
     var favorites by remember { mutableStateOf(setOf<String>()) }
     var showFavorites by remember { mutableStateOf(false) }
@@ -212,6 +220,14 @@ private fun IptvProApp() {
                 Text(if (loading) "KANALLAR YÜKLENİYOR..." else "TÜRK KANALLARINI GÜNCELLE")
             }
             Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+            Button(
+                onClick = { startAppUpdate(context, { message = it }, { updating = it }) },
+                enabled = !updating,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF34496B), contentColor = Color.White)
+            ) {
+                Text(if (updating) "GÜNCELLEME İNDİRİLİYOR..." else "UYGULAMAYI GÜNCELLE")
+            }
 
             OutlinedTextField(
                 value = search,
@@ -291,6 +307,59 @@ private fun FilterChip(label: String, selected: Boolean, accent: Color, onClick:
         )
     ) {
         Text(label, fontSize = 12.sp)
+    }
+}
+
+private fun startAppUpdate(context: Context, onStatus: (String) -> Unit, onUpdating: (Boolean) -> Unit) {
+    val activity = context as? ComponentActivity ?: run {
+        onStatus("Güncelleme bu ekranda başlatılamadı.")
+        return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
+        onStatus("Güncelleme için bu uygulamaya APK yükleme izni ver. İzin verdikten sonra butona tekrar bas.")
+        activity.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
+        )
+        return
+    }
+    onUpdating(true)
+    activity.lifecycleScope.launch {
+        try {
+            val apkFile = withContext(Dispatchers.IO) {
+                val connection = (URL("https://github.com/metinnn0972/IPTV-PRO/releases/latest/download/IPTV-PRO.apk")
+                    .openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 20000
+                    readTimeout = 60000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "IPTV-PRO-Updater")
+                }
+                try {
+                    if (connection.responseCode !in 200..299) {
+                        throw IllegalStateException("Yeni sürüm bulunamadı (HTTP ${connection.responseCode}).")
+                    }
+                    val target = File(activity.cacheDir, "iptv-pro-update.apk")
+                    connection.inputStream.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    target
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            val apkUri = FileProvider.getUriForFile(
+                activity, "${activity.packageName}.provider", apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(installIntent)
+            onStatus("Güncelleme indirildi. Android kurulum ekranında Güncelle'ye dokun.")
+        } catch (error: Exception) {
+            onStatus("Güncelleme başarısız: ${error.localizedMessage ?: "Bağlantıyı kontrol et."}")
+        } finally {
+            onUpdating(false)
+        }
     }
 }
 
