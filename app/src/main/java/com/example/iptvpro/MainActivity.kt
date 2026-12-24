@@ -134,7 +134,7 @@ private fun IptvProApp() {
                             }
                         }.getOrDefault(emptyList())
                     }.distinctBy { it.url }
-                    combined.filter { isSelectedTurkishChannel(it.name) } + movieChannels + publicDomainMovies + adultStreams
+                    combined.filter { isSelectedTurkishChannel(it.name) }.map { item -> if (item.name.contains("spor", true)) item.copy(category = "Spor") else item } + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
                 selectedCategory = "Tümü"
