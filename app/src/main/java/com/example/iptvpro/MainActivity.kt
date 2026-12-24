@@ -75,6 +75,7 @@ private fun IptvProApp() {
     val context = LocalContext.current
     val player = remember { ExoPlayer.Builder(context).build() }
     var playlistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/countries/tr.m3u") }
+    var turkishLanguagePlaylistUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/languages/tur.m3u") }
     var personalPlaylistUrl by remember { mutableStateOf(loadPrivatePlaylistUrl(context)) }
     var sourceInput by remember { mutableStateOf("") }
     var showSourceDialog by remember { mutableStateOf(false) }
@@ -137,6 +138,12 @@ private fun IptvProApp() {
                 val result = withContext(Dispatchers.IO) {
                     val combined = mutableListOf<Channel>()
                     if (playlistUrl.isNotBlank()) combined.addAll(downloadM3u(playlistUrl.trim()))
+                    if (turkishLanguagePlaylistUrl.isNotBlank()) {
+                        runCatching { downloadM3u(turkishLanguagePlaylistUrl.trim()) }
+                            .getOrDefault(emptyList()).forEach { item ->
+                                combined.add(if (isSportsChannel(item)) item.copy(category = "Spor") else item)
+                            }
+                    }
                     if (personalPlaylistUrl.isNotBlank() && personalPlaylistUrl.trim() != playlistUrl.trim()) {
                         combined.addAll(downloadM3u(personalPlaylistUrl.trim()))
                     }
@@ -160,7 +167,9 @@ private fun IptvProApp() {
                             }
                         }.getOrDefault(emptyList())
                     }.distinctBy { it.url }
-                    combined.map { item ->
+                    (combined + sportsChannels + movieChannels + publicDomainMovies + adultStreams)
+                    .distinctBy { it.url }
+                    .map { item ->
                         val translatedCategory = when {
                             isSportsChannel(item) -> "Spor"
                             item.category.equals("News", true) -> "Haber"
@@ -176,7 +185,7 @@ private fun IptvProApp() {
                             else -> item.category
                         }
                         item.copy(category = translatedCategory)
-                    } + sportsChannels + movieChannels + publicDomainMovies + adultStreams
+                    }
                 }
                 channels = result
                 selectedCategory = "Tümü"
