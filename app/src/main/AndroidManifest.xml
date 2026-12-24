@@ -6,6 +6,7 @@
     <application
         android:allowBackup="true"
         android:label="IPTV PRO"
+        android:icon="@drawable/iptv_eagle"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
         <activity
