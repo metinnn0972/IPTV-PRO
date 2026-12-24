@@ -61,6 +61,7 @@ private fun IptvProApp() {
     var personalPlaylistUrl by remember { mutableStateOf("") }
     var movieChannelsUrl by remember { mutableStateOf("https://iptv-org.github.io/iptv/categories/movies.m3u") }
     var publicDomainMoviesUrl by remember { mutableStateOf("https://raw.githubusercontent.com/onlinem3u/publicdomainm3u/main/movies.m3u") }
+    var adultPlaylistUrl by remember { mutableStateOf("https://gist.githubusercontent.com/639936/ee108ef4fc3eadcc23c41408fa0d107e/raw/gistfile1.m3u") }
     var search by remember { mutableStateOf("") }
     var channels by remember { mutableStateOf(emptyList<Channel>()) }
     var selectedCategory by remember { mutableStateOf("Tümü") }
@@ -112,14 +113,18 @@ private fun IptvProApp() {
                         downloadM3u(movieChannelsUrl.trim()).map { it.copy(category = "Film Kanalları") }
                     } else emptyList()
                     val publicDomainMovies = if (publicDomainMoviesUrl.isNotBlank()) {
-                        downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") }
+                        runCatching { downloadM3u(publicDomainMoviesUrl.trim()).map { it.copy(category = "Ücretsiz Klasik Filmler") } }.getOrDefault(emptyList())
                     } else emptyList()
-                    combined.filter { isSelectedTurkishChannel(it.name) } + movieChannels + publicDomainMovies
+                    val adultStreams = if (adultPlaylistUrl.isNotBlank()) {
+                        runCatching { downloadM3u(adultPlaylistUrl.trim()).filter { it.category == "+18" }.map { it.copy(category = "+18") } }.getOrDefault(emptyList())
+                    } else emptyList()
+                    combined.filter { isSelectedTurkishChannel(it.name) } + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
                 selectedCategory = "Tümü"
                 showFavorites = false
-                message = if (result.isEmpty()) "Seçili Türk kanalları bulunamadı. Kaynağı veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. Türk kanalları, film kanalları ve klasik filmler kategorilere ayrıldı."
+                val adultCount = result.count { it.category == "+18" }
+                message = if (result.isEmpty()) "Yayın bulunamadı. Kaynakları veya bağlantıyı kontrol et." else "${result.size} yayın yüklendi. +18 listesinde $adultCount kayıt var."
             } catch (e: Exception) {
                 message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
             } finally {
