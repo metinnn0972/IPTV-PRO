@@ -327,46 +327,47 @@ private fun IptvProApp() {
                         }
                     }
                     item {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                            items(filtered, key = { it.url }) { ch ->
-                                Column(
-                                    Modifier.width(132.dp).height(174.dp)
-                                        .background(Color(0xFF17243A), RoundedCornerShape(13.dp))
-                                        .clickable { play(ch) }.padding(8.dp)
-                                ) {
-                                    Box(
-                                        Modifier.fillMaxWidth().weight(1f)
-                                            .background(Color(0xFF263B59), RoundedCornerShape(9.dp)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (!ch.logo.isNullOrBlank()) {
-                                            coil.compose.AsyncImage(model = ch.logo, contentDescription = ch.name, modifier = Modifier.fillMaxSize())
-                                        } else {
-                                            Text(if (ch.category.contains("Film")) "🎬" else if (ch.category == "Spor") "⚽" else "▶", fontSize = 34.sp)
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val wideLayout = maxWidth >= 600.dp
+                            if (wideLayout) {
+                                Row(Modifier.fillMaxWidth().height(300.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Column(Modifier.weight(0.66f).fillMaxHeight()) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                            TextButton(onClick = { setFullscreen(true) }) { Text("⛶ TAM EKRAN", color = Color(0xFFFFC928), fontSize = 10.sp) }
+                                        }
+                                        AndroidView(factory = { ctx -> PlayerView(ctx).also { it.player = player; it.useController = true } }, modifier = Modifier.fillMaxWidth().weight(1f))
+                                    }
+                                    Column(Modifier.weight(0.34f).fillMaxHeight().background(Color(0xFF101C2D), RoundedCornerShape(12.dp)).padding(8.dp)) {
+                                        Text("KANAL LİSTESİ", color = Color(0xFFFFC928), fontSize = 11.sp)
+                                        LazyColumn(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            items(filtered, key = { it.url }) { ch ->
+                                                Row(Modifier.fillMaxWidth().background(if (currentChannel == ch.name) Color(0xFF263B55) else Color(0xFF17243A), RoundedCornerShape(8.dp)).clickable { play(ch) }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(ch.name, color = Color.White, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 2)
+                                                    Text(if (favorites.contains(ch.url)) "★" else "☆", color = Color(0xFFFFC928), modifier = Modifier.clickable { favorites = if (favorites.contains(ch.url)) favorites - ch.url else favorites + ch.url })
+                                                }
+                                            }
                                         }
                                     }
-                                    Spacer(Modifier.height(7.dp))
-                                    Text(ch.name, color = Color.White, fontSize = 11.sp, maxLines = 2)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(ch.category, color = Color(0xFF9EACC5), fontSize = 9.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                        Text(if (favorites.contains(ch.url)) "★" else "☆", color = Color(0xFFFFC928), modifier = Modifier.clickable {
-                                            favorites = if (favorites.contains(ch.url)) favorites - ch.url else favorites + ch.url
-                                        })
+                                }
+                            } else {
+                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                        TextButton(onClick = { setFullscreen(true) }) { Text("⛶ TAM EKRAN", color = Color(0xFFFFC928), fontSize = 10.sp) }
+                                    }
+                                    AndroidView(factory = { ctx -> PlayerView(ctx).also { it.player = player; it.useController = true } }, modifier = Modifier.fillMaxWidth().height(190.dp))
+                                    Text("KANAL LİSTESİ", color = Color(0xFFFFC928), fontSize = 11.sp)
+                                    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 250.dp).background(Color(0xFF101C2D), RoundedCornerShape(12.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        items(filtered, key = { it.url }) { ch ->
+                                            Row(Modifier.fillMaxWidth().background(if (currentChannel == ch.name) Color(0xFF263B55) else Color(0xFF17243A), RoundedCornerShape(8.dp)).clickable { play(ch) }.padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                Text(ch.name, color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                                Text(if (favorites.contains(ch.url)) "★" else "☆", color = Color(0xFFFFC928), modifier = Modifier.clickable { favorites = if (favorites.contains(ch.url)) favorites - ch.url else favorites + ch.url })
+                                            }
+                                        }
                                     }
                                 }
                             }
-                        }
-                    }
-                    if (currentChannel != "IPTV PRO'ya hoş geldin") {
-                        item {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("ŞİMDİ OYNATILIYOR  •  $currentChannel", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { setFullscreen(true) }) { Text("⛶ TAM EKRAN", color = Color(0xFFFFC928), fontSize = 10.sp) }
-                            }
-                            AndroidView(
-                                factory = { ctx -> PlayerView(ctx).also { view -> view.player = player; view.useController = true } },
-                                modifier = Modifier.fillMaxWidth().height(190.dp)
-                            )
                         }
                     }
                     item {
