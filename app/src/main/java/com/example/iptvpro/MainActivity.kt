@@ -1,4 +1,3 @@
-
 package com.example.iptvpro
 
 import android.os.Bundle
@@ -8,121 +7,259 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
+import java.net.HttpURLConnection
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { IPTVApp() }
+        setContent { IptvProApp() }
     }
 }
 
-data class Channel(val name: String, val category: String)
+private data class Channel(
+    val name: String,
+    val url: String,
+    val category: String,
+    val logo: String? = null
+)
 
 @Composable
-fun IPTVApp() {
-    val channels = remember {
-        listOf(
-            Channel("TRT 1", "Ulusal"),
-            Channel("ATV", "Ulusal"),
-            Channel("Kanal D", "Ulusal"),
-            Channel("Show TV", "Ulusal"),
-            Channel("Star TV", "Ulusal"),
-            Channel("TV8", "Ulusal"),
-            Channel("TRT Spor", "Spor"),
-            Channel("TRT Haber", "Haber")
-        )
-    }
-
-    var selected by remember { mutableStateOf("Tümü") }
+private fun IptvProApp() {
+    val context = LocalContext.current
+    val player = remember { ExoPlayer.Builder(context).build() }
+    var playlistUrl by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
-    var current by remember { mutableStateOf("Kanal seçilmedi") }
+    var channels by remember { mutableStateOf(emptyList<Channel>()) }
+    var selectedCategory by remember { mutableStateOf("Tümü") }
+    var currentChannel by remember { mutableStateOf("IPTV PRO'ya hoş geldin") }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("M3U bağlantını ekleyerek kanallarını yükle.") }
+    var favorites by remember { mutableStateOf(setOf<String>()) }
+    var showFavorites by remember { mutableStateOf(false) }
 
-    val filtered = channels.filter {
-        (selected == "Tümü" || it.category == selected) &&
-        it.name.contains(search, ignoreCase = true)
+    DisposableEffect(player) {
+        onDispose { player.release() }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFF10131C))
-            .padding(16.dp)
-    ) {
-        Text("IPTV PRO", color = Color.White, fontSize = 28.sp)
-        Text("Akıllı televizyon deneyimi", color = Color.Gray)
+    val categories = listOf("Tümü") + channels.map { it.category }.distinct().filter { it.isNotBlank() }.sorted()
+    val filtered = channels.filter { channel ->
+        (selectedCategory == "Tümü" || channel.category == selectedCategory) &&
+            channel.name.contains(search, ignoreCase = true) &&
+            (!showFavorites || favorites.contains(channel.url))
+    }
 
-        Spacer(Modifier.height(18.dp))
+    fun play(channel: Channel) {
+        currentChannel = channel.name
+        player.setMediaItem(MediaItem.fromUri(channel.url))
+        player.prepare()
+        player.playWhenReady = true
+    }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(190.dp)
-                .background(Color(0xFF20283A), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("▶", color = Color(0xFF35D6A0), fontSize = 42.sp)
-                Text(current, color = Color.White, fontSize = 20.sp)
-                Text("Oynatıcı alanı", color = Color.Gray)
-            }
+    fun loadPlaylist() {
+        if (playlistUrl.isBlank()) {
+            message = "Önce M3U bağlantısı gir."
+            return
         }
+        loading = true
+        message = "Kanal listesi yükleniyor..."
+        (context as? ComponentActivity)?.lifecycleScope?.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { downloadM3u(playlistUrl.trim()) }
+                channels = result
+                selectedCategory = "Tümü"
+                showFavorites = false
+                message = if (result.isEmpty()) "Bu bağlantıda oynatılabilir kanal bulunamadı." else "${result.size} kanal yüklendi."
+            } catch (e: Exception) {
+                message = "Liste yüklenemedi: ${e.localizedMessage ?: "Bağlantıyı kontrol et."}"
+            } finally {
+                loading = false
+            }
+        } ?: run {
+            loading = false
+            message = "Yükleme başlatılamadı."
+        }
+    }
 
-        Spacer(Modifier.height(16.dp))
+    MaterialTheme {
+        Column(
+            Modifier.fillMaxSize().background(Color(0xFF0B1020)).padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("IPTV", color = Color.White, fontSize = 28.sp)
+                Text(" PRO", color = Color(0xFF38D6A5), fontSize = 28.sp)
+                Spacer(Modifier.weight(1f))
+                Text("LIVE PLAYER", color = Color(0xFF9AA8C2), fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(10.dp))
 
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it },
-            label = { Text("Kanal ara") },
-            modifier = Modifier.fillMaxWidth()
-        )
+            Box(
+                Modifier.fillMaxWidth().height(205.dp)
+                    .background(Color.Black, RoundedCornerShape(14.dp))
+            ) {
+                AndroidView(
+                    factory = { ctx ->
+                        PlayerView(ctx).apply {
+                            this.player = player
+                            useController = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+            Text(currentChannel, color = Color.White, fontSize = 17.sp, modifier = Modifier.padding(top = 8.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Tümü", "Ulusal", "Spor", "Haber").forEach { category ->
-                Button(
-                    onClick = { selected = category },
-                    colors = ButtonDefaults.buttonColors(
-                        backgroundColor =
-                            if (selected == category) Color(0xFF168C70)
-                            else Color(0xFF30394B)
-                    )
-                ) {
-                    Text(category, color = Color.White)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = playlistUrl,
+                onValueChange = { playlistUrl = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("M3U / M3U8 bağlantısı") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = Color.White,
+                    focusedBorderColor = Color(0xFF38D6A5),
+                    unfocusedBorderColor = Color(0xFF46516A),
+                    focusedLabelColor = Color(0xFF38D6A5),
+                    unfocusedLabelColor = Color(0xFF9AA8C2)
+                )
+            )
+            Spacer(Modifier.height(6.dp))
+            Button(
+                onClick = { loadPlaylist() },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(backgroundColor = Color(0xFF168C70), contentColor = Color.White)
+            ) {
+                Text(if (loading) "YÜKLENİYOR..." else "LİSTEYİ YÜKLE")
+            }
+            Text(message, color = Color(0xFF9AA8C2), fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Kanal ara") },
+                colors = TextFieldDefaults.outlinedTextFieldColors(
+                    textColor = Color.White,
+                    focusedBorderColor = Color(0xFF38D6A5),
+                    unfocusedBorderColor = Color(0xFF46516A),
+                    focusedLabelColor = Color(0xFF38D6A5),
+                    unfocusedLabelColor = Color(0xFF9AA8C2)
+                )
+            )
+            Spacer(Modifier.height(7.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                item {
+                    FilterChip("Favoriler", showFavorites, Color(0xFFB58BFF)) { showFavorites = !showFavorites }
+                }
+                items(categories) { category ->
+                    FilterChip(category, selectedCategory == category, Color(0xFF38D6A5)) {
+                        selectedCategory = category
+                        showFavorites = false
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        Text("KANALLAR", color = Color.White, fontSize = 20.sp)
-
-        LazyColumn {
-            items(filtered) { channel ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 5.dp)
-                        .background(Color(0xFF20283A), RoundedCornerShape(10.dp))
-                        .clickable { current = channel.name }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("📺", fontSize = 22.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(channel.name, color = Color.White)
-                        Text(channel.category, color = Color.Gray, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("KANALLAR  ·  ${filtered.size}", color = Color.White, fontSize = 16.sp)
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(filtered, key = { it.url }) { channel ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(Color(0xFF192238), RoundedCornerShape(10.dp))
+                            .clickable { play(channel) }
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("▶", color = Color(0xFF38D6A5), fontSize = 17.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(channel.name, color = Color.White, fontSize = 14.sp)
+                            Text(channel.category, color = Color(0xFF9AA8C2), fontSize = 11.sp)
+                        }
+                        Text(
+                            if (favorites.contains(channel.url)) "★" else "☆",
+                            color = Color(0xFFFFD166),
+                            fontSize = 23.sp,
+                            modifier = Modifier.clickable {
+                                favorites = if (favorites.contains(channel.url)) favorites - channel.url else favorites + channel.url
+                            }.padding(horizontal = 8.dp)
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean, accent: Color, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        colors = ButtonDefaults.buttonColors(
+            backgroundColor = if (selected) accent else Color(0xFF253149),
+            contentColor = if (selected) Color(0xFF07111B) else Color.White
+        )
+    ) {
+        Text(label, fontSize = 12.sp)
+    }
+}
+
+private fun downloadM3u(address: String): List<Channel> {
+    val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15000
+        readTimeout = 20000
+        setRequestProperty("User-Agent", "IPTV-PRO/1.1")
+    }
+    try {
+        val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val result = mutableListOf<Channel>()
+        var name = ""
+        var group = "Diğer"
+        var logo: String? = null
+        text.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            if (line.startsWith("#EXTINF", ignoreCase = true)) {
+                name = line.substringAfterLast(',', "Kanal").trim().ifBlank { "Kanal" }
+                group = Regex("group-title=\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: "Diğer"
+                logo = Regex("tvg-logo=\"([^\"]*)\"").find(line)?.groupValues?.get(1)
+            } else if (line.isNotBlank() && !line.startsWith("#") &&
+                (line.startsWith("http://", true) || line.startsWith("https://", true))) {
+                result.add(Channel(name.ifBlank { "Kanal ${result.size + 1}" }, line, group.ifBlank { "Diğer" }, logo))
+                name = ""
+                group = "Diğer"
+                logo = null
+            }
+        }
+        return result
+    } finally {
+        connection.disconnect()
     }
 }
