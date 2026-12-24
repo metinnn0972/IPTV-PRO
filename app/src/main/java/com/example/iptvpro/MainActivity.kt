@@ -149,7 +149,9 @@ private fun IptvProApp() {
                             }
                         }.getOrDefault(emptyList())
                     }.distinctBy { it.url }
-                    combined.filter { isSelectedTurkishChannel(it.name) }.map { item -> if (item.name.contains("spor", true)) item.copy(category = "Spor") else item } + movieChannels + publicDomainMovies + adultStreams
+                    combined.filter { isSelectedTurkishChannel(it.name) }.map { item ->
+                        if (isSportsChannel(item)) item.copy(category = "Spor") else item
+                    } + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
                 selectedCategory = "Tümü"
@@ -447,17 +449,30 @@ private fun startAppUpdate(context: Context, onStatus: (String) -> Unit, onUpdat
     }
 }
 
-private fun isSelectedTurkishChannel(name: String): Boolean {
-    val normalized = name.lowercase()
+private fun normalizeChannelName(name: String): String =
+    name.lowercase()
         .replace("ı", "i").replace("ğ", "g").replace("ü", "u")
         .replace("ş", "s").replace("ö", "o").replace("ç", "c")
         .filter { it.isLetterOrDigit() }
+
+private fun isSportsChannel(channel: Channel): Boolean {
+    val name = normalizeChannelName(channel.name)
+    val group = normalizeChannelName(channel.category)
+    val sportsNames = listOf(
+        "trtspor", "trtsporyildiz", "aspor", "sports", "sport",
+        "eurosport", "futbol", "basketbol", "spor"
+    )
+    return sportsNames.any { name.contains(it) || group.contains(it) }
+}
+
+private fun isSelectedTurkishChannel(name: String): Boolean {
+    val normalized = normalizeChannelName(name)
     val selected = listOf(
-        "trt1", "trthaber", "trtspor", "trtcocuk", "trtbelgesel",
+        "trt1", "trthaber", "trtspor", "trtsporyildiz", "trtcocuk", "trtbelgesel",
         "atv", "kanald", "showtv", "startv", "now", "tv8",
-        "kanal7", "beyaztv", "ahaber", "ntv", "haberturk",
+        "kanal7", "beyaztv", "ahaber", "aspor", "ntv", "haberturk",
         "cnnturk", "tgrthaber", "360", "sozcutv", "halktv",
-        "tele1", "bloomberght"
+        "tele1", "bloomberght", "eurosport"
     )
     return selected.any { normalized == it || normalized.startsWith(it) }
 }
