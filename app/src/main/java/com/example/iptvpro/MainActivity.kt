@@ -160,8 +160,22 @@ private fun IptvProApp() {
                             }
                         }.getOrDefault(emptyList())
                     }.distinctBy { it.url }
-                    combined.filter { isSelectedTurkishChannel(it.name) }.map { item ->
-                        if (isSportsChannel(item)) item.copy(category = "Spor") else item
+                    combined.map { item ->
+                        val translatedCategory = when {
+                            isSportsChannel(item) -> "Spor"
+                            item.category.equals("News", true) -> "Haber"
+                            item.category.equals("Entertainment", true) -> "Eğlence"
+                            item.category.equals("General", true) || item.category.equals("Undefined", true) -> "Genel"
+                            item.category.equals("Kids", true) || item.category.contains("Animation", true) -> "Çocuk"
+                            item.category.equals("Music", true) -> "Müzik"
+                            item.category.equals("Documentary", true) -> "Belgesel"
+                            item.category.equals("Education", true) -> "Eğitim"
+                            item.category.equals("Religious", true) -> "Dini"
+                            item.category.equals("Movies", true) -> "Film Kanalları"
+                            item.category.equals("Series", true) -> "Dizi Kanalları"
+                            else -> item.category
+                        }
+                        item.copy(category = translatedCategory)
                     } + sportsChannels + movieChannels + publicDomainMovies + adultStreams
                 }
                 channels = result
