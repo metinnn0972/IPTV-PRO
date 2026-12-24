@@ -50,5 +50,5 @@ jobs:
         run: |
           TAG="v1.3.${{ github.run_number }}"
           gh release create "$TAG" ./IPTV-PRO.apk \
-            --title "IPTV PRO 1.3" \
-            --notes "IPTV PRO 1.3 görsel arayüz güncellemesi. Uygulama içindeki Güncelle düğmesiyle kurulabilir."
+            --title "IPTV PRO 1.4" \
+            --notes "IPTV PRO 1.4 yeni arayüz ve liste güncellemesi. Uygulama içindeki Güncelle düğmesiyle kurulabilir."
